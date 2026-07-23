@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gestione Abbonamenti</title>
+<meta name="description" content="Gestisci i tuoi abbonamenti in una vista ad albero, con notifiche di scadenza.">
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="app-header__brand">
+      <img src="icon.svg" alt="" class="app-header__logo">
+      <div>
+        <h1>Gestione Abbonamenti</h1>
+        <p class="app-header__subtitle">I tuoi abbonamenti, organizzati ad albero</p>
+      </div>
+    </div>
+    <div class="app-header__actions">
+      <button id="btn-new-tree" class="btn btn--primary" type="button">
+        <span aria-hidden="true">➕</span> Nuovo abbonamento
+      </button>
+      <button id="btn-settings" class="btn btn--icon" type="button" aria-label="Impostazioni" title="Impostazioni">
+        <span aria-hidden="true">⚙️</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <div id="empty-state" class="empty-state hidden">
+      <p class="empty-state__icon">🌳</p>
+      <h2>Nessun abbonamento ancora</h2>
+      <p>Premi <strong>“Nuovo abbonamento”</strong> per creare il tuo primo albero (es. Netflix, Spotify, Palestra…).</p>
+    </div>
+
+    <section id="pinned-section" class="tree-section hidden">
+      <h2 class="tree-section__title">📌 Fissati in alto</h2>
+      <div id="pinned-list" class="tree-list"></div>
+    </section>
+
+    <section class="tree-section">
+      <h2 class="tree-section__title" id="all-section-title">Tutti gli abbonamenti</h2>
+      <div id="tree-list" class="tree-list"></div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <p>I dati sono salvati solo su questo dispositivo/browser (localStorage). Consenti le notifiche per ricevere gli avvisi di scadenza.</p>
+  </footer>
+
+  <!-- Modale Impostazioni -->
+  <div id="settings-overlay" class="overlay hidden">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="modal__header">
+        <h2 id="settings-title">⚙️ Impostazioni</h2>
+        <button id="btn-close-settings" class="btn btn--icon" type="button" aria-label="Chiudi">✕</button>
+      </div>
+      <div class="modal__body">
+
+        <div class="settings-row">
+          <div>
+            <label for="toggle-notifications">Notifiche di scadenza</label>
+            <p class="settings-row__hint">Avvisa quando un pagamento sta per scadere.</p>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggle-notifications">
+            <span class="switch__slider"></span>
+          </label>
+        </div>
+
+        <div class="settings-row">
+          <div>
+            <label for="input-reminder-days">Giorni di preavviso</label>
+            <p class="settings-row__hint">Quanti giorni prima della scadenza ricevere l'avviso.</p>
+          </div>
+          <input type="number" id="input-reminder-days" min="0" max="60" value="3" class="input-number">
+        </div>
+
+        <hr class="settings-divider">
+
+        <div class="settings-row">
+          <div>
+            <label for="toggle-sound">Suoneria abilitata</label>
+            <p class="settings-row__hint">Riproduce un suono insieme alla notifica.</p>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggle-sound">
+            <span class="switch__slider"></span>
+          </label>
+        </div>
+
+        <div class="settings-row">
+          <div>
+            <label for="select-sound">Suoneria</label>
+            <p class="settings-row__hint">Scegli il tono per gli avvisi.</p>
+          </div>
+          <div class="settings-row__control-group">
+            <select id="select-sound" class="select">
+              <option value="campanella">Campanella</option>
+              <option value="ding">Ding</option>
+              <option value="allerta">Allerta</option>
+              <option value="marimba">Marimba</option>
+            </select>
+            <button id="btn-preview-sound" class="btn btn--secondary" type="button">▶️ Prova</button>
+          </div>
+        </div>
+
+        <div class="settings-row">
+          <div>
+            <label for="input-volume">Volume</label>
+          </div>
+          <input type="range" id="input-volume" min="0" max="1" step="0.05" value="0.8" class="input-range">
+        </div>
+
+        <hr class="settings-divider">
+
+        <button id="btn-enable-notifications" class="btn btn--primary btn--block" type="button">
+          🔔 Attiva notifiche del browser
+        </button>
+        <p id="notification-permission-status" class="settings-row__hint"></p>
+
+        <button id="btn-test-notification" class="btn btn--secondary btn--block" type="button">
+          🧪 Invia notifica di prova
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Template per una card-albero -->
+  <template id="tree-card-template">
+    <article class="tree-card" data-tree-id="">
+      <div class="tree-card__header">
+        <button class="tree-card__toggle" type="button" aria-label="Espandi/Comprimi">
+          <span class="tree-card__chevron">▶</span>
+        </button>
+        <span class="tree-card__color-dot"></span>
+        <span class="tree-card__icon">📁</span>
+        <input class="tree-card__name" type="text" spellcheck="false">
+        <span class="tree-card__badge"></span>
+        <div class="tree-card__actions">
+          <button class="btn btn--icon tree-card__pin" type="button" title="Fissa in alto" aria-label="Fissa in alto">📌</button>
+          <input class="tree-card__color-input" type="color" title="Colore albero" aria-label="Colore albero">
+          <button class="btn btn--icon tree-card__delete" type="button" title="Elimina" aria-label="Elimina">🗑️</button>
+        </div>
+      </div>
+      <div class="tree-card__branches">
+        <div class="branch" data-field="scadenza">
+          <span class="branch__connector">└─</span>
+          <span class="branch__icon">📄</span>
+          <span class="branch__label">Scadenza</span>
+          <span class="branch__value" data-role="display"></span>
+          <input class="branch__input hidden" data-role="edit" type="date">
+        </div>
+        <div class="branch" data-field="costo">
+          <span class="branch__connector">├─</span>
+          <span class="branch__icon">📄</span>
+          <span class="branch__label">Costo</span>
+          <span class="branch__value" data-role="display"></span>
+          <input class="branch__input hidden" data-role="edit" type="number" step="0.01" min="0" inputmode="decimal">
+        </div>
+        <div class="branch" data-field="durata">
+          <span class="branch__connector">├─</span>
+          <span class="branch__icon">📄</span>
+          <span class="branch__label">Durata</span>
+          <span class="branch__value" data-role="display"></span>
+          <select class="branch__input hidden" data-role="edit">
+            <option value="settimanale">Settimanale</option>
+            <option value="mensile">Mensile</option>
+            <option value="trimestrale">Trimestrale</option>
+            <option value="semestrale">Semestrale</option>
+            <option value="annuale">Annuale</option>
+            <option value="personalizzato">Personalizzato (gg)</option>
+          </select>
+          <input class="branch__input branch__input--days hidden" data-role="edit-days" type="number" min="1" placeholder="giorni">
+        </div>
+        <div class="branch" data-field="costoAnnuale">
+          <span class="branch__connector">└─</span>
+          <span class="branch__icon">📄</span>
+          <span class="branch__label">Costo annuale</span>
+          <span class="branch__value" data-role="display"></span>
+          <input class="branch__input hidden" data-role="edit" type="number" step="0.01" min="0" inputmode="decimal">
+          <button class="btn btn--tiny branch__auto-toggle" type="button" data-role="auto-toggle"></button>
+        </div>
+      </div>
+    </article>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>
