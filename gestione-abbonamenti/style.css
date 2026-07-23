@@ -142,6 +142,8 @@ body {
 .tree-card__header {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  row-gap: 6px;
   gap: 10px;
   padding: 12px 14px;
   cursor: default;
@@ -197,12 +199,13 @@ body {
   background: var(--surface-alt);
   color: var(--text-muted);
   white-space: nowrap;
+  flex-shrink: 0;
 }
 .tree-card__badge.badge--danger { background: rgba(220, 38, 38, 0.14); color: var(--danger); }
 .tree-card__badge.badge--warn { background: rgba(217, 119, 6, 0.14); color: var(--warn); }
 .tree-card__badge.badge--ok { background: rgba(22, 163, 74, 0.14); color: var(--ok); }
 
-.tree-card__actions { display: flex; align-items: center; gap: 4px; }
+.tree-card__actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; margin-left: auto; }
 
 .tree-card__pin.is-pinned { color: var(--accent); }
 
